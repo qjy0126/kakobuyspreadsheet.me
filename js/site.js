@@ -6,7 +6,13 @@ SK.root = (() => {
   const src = el ? (el.getAttribute("src") || "") : "";
   return src.replace(/js\/site\.js(\?.*)?$/, "");
 })();
-SK.asset = (path) => SK.root + String(path || "").replace(/^\//, "");
+// Product webps are excluded from Cloudflare upload (.assetsignore) — serve from the shared catalog host.
+SK.imgCdn = "https://kakobuyqcsheets.com/";
+SK.asset = (path) => {
+  const p = String(path || "").replace(/^\//, "");
+  if (p.startsWith("img/products/")) return SK.imgCdn + p;
+  return SK.root + p;
+};
 if (!document.querySelector('script[src*="js/analytics.js"]')) {
   const analytics = document.createElement("script");
   analytics.src = SK.asset("js/analytics.js");
