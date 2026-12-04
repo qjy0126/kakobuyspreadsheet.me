@@ -133,8 +133,9 @@ SK.waitForInstallPrompt = async (ms) => {
   }
   return SK.pwa.deferred;
 };
-SK.installPwa = async () => {
-  SK.track("pwa_install_click");
+SK.installPwa = async (source) => {
+  const from = source || "unknown";
+  SK.track("pwa_install_click", { source: from, page_path: location.pathname });
   const addBtn = document.getElementById("pwa-add");
   const headerBtn = document.getElementById("pwa-header-install");
   const prev = addBtn ? addBtn.textContent : "";
@@ -151,12 +152,15 @@ SK.installPwa = async () => {
       SK.pwa.deferred = null;
       if (choice && choice.outcome === "accepted") {
         try { localStorage.setItem("sk-pwa-installed", "1"); } catch (_) {}
+        SK.track("pwa_install_accepted", { source: from, page_path: location.pathname });
         const guide = document.getElementById("ios-guide");
         if (guide) guide.classList.remove("is-on");
         const banner = document.getElementById("pwa-banner");
         if (banner) banner.classList.add("is-off");
         const headerBtn = document.getElementById("pwa-header-install");
         if (headerBtn) headerBtn.classList.add("is-off");
+      } else {
+        SK.track("pwa_install_dismissed", { source: from, page_path: location.pathname });
       }
       SK.refreshPwaUi();
       return;
@@ -164,6 +168,7 @@ SK.installPwa = async () => {
       SK.pwa.deferred = null;
     }
   }
+  SK.track("pwa_guide_shown", { source: from, page_path: location.pathname });
   SK.showInstallGuide();
 };
 SK.refreshPwaUi = () => {
@@ -207,7 +212,7 @@ SK.mountPwa = () => {
     addBtn.dataset.bound = "1";
     addBtn.addEventListener("click", (e) => {
       e.preventDefault();
-      SK.installPwa();
+      SK.installPwa("banner");
     });
   }
   const dismissBtn = document.getElementById("pwa-dismiss");
@@ -230,11 +235,42 @@ SK.mountPwa = () => {
   }
   SK.refreshPwaUi();
 };
+SK.itemName = (value) => String(value || "").replace(/\s+/g, " ").trim().slice(0, 100);
+SK.gaItem = (p) => {
+  if (!p) return [];
+  return [{
+    item_id: String(p.id || ""),
+    item_name: SK.itemName(p.title),
+    item_category: p.category || "",
+    price: Number(p.price) || 0,
+    quantity: 1,
+  }];
+};
+SK._trackQueue = SK._trackQueue || [];
 SK.track = (name, params) => {
-  try {
+  const payload = Object.assign({ transport_type: "beacon" }, params || {});
+  const send = () => {
+    try {
+      if (typeof gtag !== "function") return false;
+      gtag("event", name, payload);
+    } catch (_) {}
+    return true;
+  };
+  if (send()) return;
+  SK._trackQueue.push(send);
+  if (SK._trackFlush) return;
+  SK._trackFlush = setInterval(() => {
     if (typeof gtag !== "function") return;
-    gtag("event", name, Object.assign({ transport_type: "beacon" }, params || {}));
-  } catch (_) {}
+    const queue = SK._trackQueue.splice(0);
+    clearInterval(SK._trackFlush);
+    SK._trackFlush = null;
+    queue.forEach((fn) => fn());
+  }, 50);
+  setTimeout(() => {
+    if (!SK._trackFlush) return;
+    clearInterval(SK._trackFlush);
+    SK._trackFlush = null;
+  }, 8000);
 };
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href*='kakobuy.com']");
@@ -245,23 +281,18 @@ document.addEventListener("click", (e) => {
     return;
   }
   const id = document.body.getAttribute("data-item-id") || a.getAttribute("data-buy") || "";
-  const item = id && Array.isArray(SK.products)
-    ? SK.products.find((p) => String(p.id) === String(id))
+  const list = typeof SK.products === "function" ? SK.products() : [];
+  const item = id
+    ? list.find((p) => String(p.id) === String(id) || String(p.id).replace(/^p-/, "") === String(id).replace(/^p-/, ""))
     : null;
   if (item) {
     SK.track("buy_kakobuy", {
       agent: "kakobuy",
       item_id: String(item.id),
-      item_name: item.title || "",
+      item_name: SK.itemName(item.title),
       currency: "USD",
       value: Number(item.price) || 0,
-      items: [{
-        item_id: String(item.id),
-        item_name: item.title || "",
-        item_category: item.category || "",
-        price: Number(item.price) || 0,
-        quantity: 1,
-      }],
+      items: SK.gaItem(item),
       link_url: href,
       page_path: location.pathname,
     });
@@ -273,13 +304,66 @@ document.addEventListener("click", (e) => {
     SK.track("buy_kakobuy", {
       agent: "kakobuy",
       item_id: id || "",
-      item_name: title,
+      item_name: SK.itemName(title),
       currency: "USD",
       value: price || 0,
       link_url: href,
       page_path: location.pathname,
     });
   }
+});
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a) return;
+  let url;
+  try {
+    url = new URL(a.href, location.href);
+  } catch (_) {
+    return;
+  }
+  if (url.origin === location.origin) return;
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  const params = {
+    event_category: "outbound",
+    event_label: (a.textContent || a.getAttribute("aria-label") || "link").trim().slice(0, 80),
+    link_url: a.href,
+    link_domain: url.hostname,
+    outbound: true,
+    page_path: location.pathname,
+  };
+  const id = document.body.getAttribute("data-item-id") || a.getAttribute("data-buy") || "";
+  const list = typeof SK.products === "function" ? SK.products() : [];
+  const item = id
+    ? list.find((p) => String(p.id) === String(id) || String(p.id).replace(/^p-/, "") === String(id).replace(/^p-/, ""))
+    : null;
+  if (item) {
+    params.item_id = String(item.id);
+    params.item_name = SK.itemName(item.title);
+    params.currency = "USD";
+    params.value = Number(item.price) || 0;
+    params.items = SK.gaItem(item);
+  }
+  SK.track("click", params);
+  SK.track("outbound_click", params);
+});
+document.addEventListener("click", (e) => {
+  const card = e.target.closest("a.card");
+  if (!card) return;
+  const href = card.getAttribute("href") || "";
+  if (!/\/item\//.test(href)) return;
+  const idMatch = href.match(/(\d{5,})\/?$/);
+  const id = idMatch ? idMatch[1] : "";
+  const list = typeof SK.products === "function" ? SK.products() : [];
+  const item = id ? list.find((p) => String(p.id).replace(/^p-/, "") === id) : null;
+  const title = item ? item.title : ((card.querySelector("h3") || {}).textContent || "");
+  const name = SK.itemName(title);
+  if (!name) return;
+  SK.track("select_item", {
+    item_id: String(item ? item.id : id),
+    item_name: name,
+    item_list_name: document.body.getAttribute("data-page") || "",
+    items: item ? SK.gaItem(item) : [{ item_id: String(id), item_name: name, quantity: 1 }],
+  });
 });
 SK.signup = "https://www.kakobuy.com/register?affcode=9v88f";
 SK.discord = "https://discord.gg/7DRMaMAADv";
@@ -407,9 +491,9 @@ SK.listing = (sourceUrl) => {
 SK.kakobuyUrl = (sourceUrl) => {
   const L = SK.listing(sourceUrl);
   if (L.channel === "weidian" && L.id) {
-    return `https://www.kakobuy.com/item/details?url=https%3A%2F%2Fweidian.com%2Fitem.html%3FitemID%3D${L.id}&affcode=${SK.aff}`;
+    return `https://item2.kakobuy.com/item/details?url=https%3A%2F%2Fweidian.com%2Fitem.html%3FitemID%3D${L.id}&affcode=${SK.aff}`;
   }
-  return `https://www.kakobuy.com/item/details?url=${encodeURIComponent(L.url)}&affcode=${SK.aff}`;
+  return `https://item2.kakobuy.com/item/details?url=${encodeURIComponent(L.url)}&affcode=${SK.aff}`;
 };
 
 SK.slugify = (text) => String(text || "")
@@ -532,7 +616,7 @@ SK.mountChrome = (page) => {
           <a class="brand" href="${SK.homeHref()}">
             <span class="brand-copy"><strong><span>kakobuy</span> spreadsheet</strong></span>
           </a>
-          <p>Independently curated list of 4,000+ KakoBuy replica links.</p>
+          <p>Independently curated list of 7,100+ KakoBuy replica links.</p>
         </div>
         <div class="footer-col">
           <h3>Site</h3>
@@ -591,7 +675,17 @@ SK.mountChrome = (page) => {
   if (overlay) overlay.addEventListener("click", closeNav);
   SK.bindHeaderSearch();
   const headerInstall = document.getElementById("pwa-header-install");
-  if (headerInstall) headerInstall.addEventListener("click", () => SK.installPwa());
+  if (headerInstall && !headerInstall.dataset.bound) {
+    headerInstall.dataset.bound = "1";
+    headerInstall.addEventListener("click", () => {
+      SK.track("add_to_desktop", {
+        button_id: "pwa-header-install",
+        button_text: headerInstall.textContent.trim(),
+        page_path: location.pathname,
+      });
+      SK.installPwa("header");
+    });
+  }
 };
 
 SK.searchTerms = () => {
@@ -729,7 +823,7 @@ SK.mountFaqs = (list, target) => {
 
 SK.faqs = {
   en: [
-    { q: "What is the KakoBuy Spreadsheet?", a: "It is an independently maintained qualityreps list of 4,000+ Kakobuy replicas. Each entry links to a Taobao, Weidian or 1688 seller through KakoBuy's referral system and includes QC photos when available." },
+    { q: "What is the KakoBuy Spreadsheet?", a: "It is an independently maintained qualityreps list of 7,100+ Kakobuy replicas. Each entry links to a Taobao, Weidian or 1688 seller through KakoBuy's referral system and includes QC photos when available." },
     { q: "Is it free?", a: "Yes. No signup, no paywall. The site earns a small referral commission when you place an order through a link — this is disclosed on every page." },
     { q: "How often is it updated?", a: "New finds are added several times per week. The last full review of the list was on 21 September 2026. Dead or wrong links can be reported by email." },
     { q: "Are the products authentic?", a: "Most items listed are replica products. They are not produced or authorised by the original brand owners. Buying replicas may be illegal in your country — check before ordering. QC photos help you see what will ship before you commit." },

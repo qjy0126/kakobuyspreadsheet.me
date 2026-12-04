@@ -18,6 +18,136 @@ TODAY = date.today().isoformat()
 ROOT = Path(__file__).resolve().parents[1]
 HUNT = ROOT.parent / "kakobuyhunt"
 SELLERS = {"wen": "Wen Studio", "li": "LJR-Christine", "other": "Verified seller"}
+RESERVED_SLUGS = {
+    "item", "img", "js", "css", "scripts", "articles", "coupons", "faq", "qc",
+    "pl", "de", "finds", "index",
+}
+CAT_META = {
+    "shoes": {
+        "label": "Designer Shoes",
+        "title": "Replica Shoes Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica shoes — {n} finds",
+        "desc": "{n} Kakobuy replica shoes with USD prices, QC photos, and direct KakoBuy links. QualityReps spreadsheet, free.",
+        "kw": "replica shoes, kakobuy sneakers, qualityreps shoes",
+    },
+    "t-shirts": {
+        "label": "Tees & Jerseys",
+        "title": "Replica T-Shirts Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica t-shirts — {n} finds",
+        "desc": "{n} Kakobuy replica t-shirts and jerseys with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica t-shirts, kakobuy tees, qualityreps jerseys",
+    },
+    "accessories": {
+        "label": "Premium Accessories",
+        "title": "Replica Accessories Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica accessories — {n} finds",
+        "desc": "{n} Kakobuy replica bags, belts, and accessories with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica accessories, kakobuy bags, qualityreps",
+    },
+    "hoodies": {
+        "label": "Verified Hoodies",
+        "title": "Replica Hoodies Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica hoodies — {n} finds",
+        "desc": "{n} Kakobuy replica hoodies with USD prices, QC photos, and direct KakoBuy links. QualityReps spreadsheet.",
+        "kw": "replica hoodies, kakobuy hoodie, qualityreps",
+    },
+    "pants": {
+        "label": "Pants",
+        "title": "Replica Pants Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica pants — {n} finds",
+        "desc": "{n} Kakobuy replica pants and shorts with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica pants, kakobuy shorts, qualityreps",
+    },
+    "jackets": {
+        "label": "Jackets & Outerwear",
+        "title": "Replica Jackets Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica jackets — {n} finds",
+        "desc": "{n} Kakobuy replica jackets and outerwear with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica jackets, kakobuy outerwear, qualityreps",
+    },
+    "jersey": {
+        "label": "Jerseys",
+        "title": "Replica Jerseys Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica jerseys — {n} finds",
+        "desc": "{n} Kakobuy replica football jerseys with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica jerseys, kakobuy football shirt, qualityreps",
+    },
+    "watches": {
+        "label": "Watches & Jewelry",
+        "title": "Replica Watches Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica watches — {n} finds",
+        "desc": "{n} Kakobuy replica watches and jewelry with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica watches, kakobuy rolex, qualityreps",
+    },
+    "headwear": {
+        "label": "Hats & Caps",
+        "title": "Replica Hats Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica hats — {n} finds",
+        "desc": "{n} Kakobuy replica caps, beanies, and hats with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica hats, kakobuy cap, qualityreps",
+    },
+    "glasses": {
+        "label": "Sunglasses",
+        "title": "Replica Sunglasses Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica sunglasses — {n} finds",
+        "desc": "{n} Kakobuy replica sunglasses with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica sunglasses, kakobuy glasses, qualityreps",
+    },
+    "sets": {
+        "label": "Sets",
+        "title": "Replica Sets Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica sets — {n} finds",
+        "desc": "{n} Kakobuy replica matching sets with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replica sets, kakobuy tracksuit, qualityreps",
+    },
+    "bricks": {
+        "label": "Bricks & Toys",
+        "title": "Replica Bricks Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica bricks — {n} finds",
+        "desc": "{n} Kakobuy brick and toy finds with USD prices and direct KakoBuy links.",
+        "kw": "kakobuy lego, replica bricks, qualityreps",
+    },
+    "perfume": {
+        "label": "Perfume",
+        "title": "Replica Perfume Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica perfume — {n} finds",
+        "desc": "{n} Kakobuy replica fragrances with USD prices and direct KakoBuy links.",
+        "kw": "replica perfume, kakobuy fragrance, qualityreps",
+    },
+    "underwear": {
+        "label": "Underwear",
+        "title": "Replica Underwear Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica underwear — {n} finds",
+        "desc": "{n} Kakobuy replica underwear finds with USD prices and direct KakoBuy links.",
+        "kw": "replica underwear, kakobuy, qualityreps",
+    },
+    "other": {
+        "label": "Other finds",
+        "title": "More Replica Finds Spreadsheet — KakoBuy 2026",
+        "h1": "More Kakobuy replica finds — {n} items",
+        "desc": "{n} extra Kakobuy replica finds with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": "replicas, qualityreps, kakobuy spreadsheet",
+    },
+}
+
+
+def cat_info(slug: str, n: int) -> dict:
+    raw = CAT_META.get(slug) or {
+        "label": slug.replace("-", " ").title(),
+        "title": f"Replica {slug.replace('-', ' ').title()} Spreadsheet — KakoBuy 2026",
+        "h1": "Kakobuy replica {label} — {n} finds",
+        "desc": "{n} Kakobuy replica finds in this category with USD prices, QC photos, and direct KakoBuy links.",
+        "kw": f"replicas, qualityreps, kakobuy {slug}",
+    }
+    label = raw["label"]
+    return {
+        "slug": slug,
+        "label": label,
+        "title": raw["title"].format(n=n, label=label),
+        "h1": raw["h1"].format(n=n, label=label.lower()),
+        "desc": raw["desc"].format(n=n, label=label.lower()),
+        "kw": raw["kw"],
+    }
 
 
 def slugify(text: str) -> str:
@@ -45,11 +175,11 @@ def kakobuy_url(source_url: str) -> str:
     if weidian or "weidian.com" in url.lower():
         if weidian:
             return (
-                "https://www.kakobuy.com/item/details?url="
+                "https://item2.kakobuy.com/item/details?url="
                 f"https%3A%2F%2Fweidian.com%2Fitem.html%3FitemID%3D{weidian.group(1)}"
                 f"&affcode={AFF}"
             )
-    return f"https://www.kakobuy.com/item/details?url={quote(url, safe='')}&affcode={AFF}"
+    return f"https://item2.kakobuy.com/item/details?url={quote(url, safe='')}&affcode={AFF}"
 
 
 def load_hunt() -> list[dict]:
@@ -104,8 +234,8 @@ def write_products(products: list[dict]) -> list[dict]:
             "slug": slug,
         })
     payload = {
-        "updated": "21 Sept 2026",
-        "countLabel": "4,000+",
+        "updated": "3 Dec 2026",
+        "countLabel": "7,100+",
         "count": len(slim),
         "products": slim,
     }
@@ -203,7 +333,16 @@ def item_page(p: dict, related: list[dict]) -> str:
   <meta property="og:image" content="{img}" />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False)}</script>
-  <link rel="icon" href="{prefix}img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="{prefix}img/favicon.svg?v=3" type="image/svg+xml" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="manifest" href="/manifest.json?v=pwa12" />
+  <meta name="theme-color" content="#FB2840" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="KakoBuy Spreadsheet" />
+  <meta name="application-name" content="KakoBuy Spreadsheet" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" sizes="180x180" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -217,7 +356,7 @@ def item_page(p: dict, related: list[dict]) -> str:
   <main>
     <section class="section">
       <div class="wrap">
-        <div class="crumbs" id="item-crumbs"><a href="{prefix}index.html">Home</a> / <a href="{prefix}spreadsheet.html">Spreadsheet</a> / <span>{escape(p.get("collection") or "Find")}</span></div>
+        <div class="crumbs" id="item-crumbs"><a href="{prefix}index.html">Home</a> / <a href="{prefix}spreadsheet.html">Spreadsheet</a> / <a href="{prefix}{escape(p.get("category") or "shoes")}/">{escape(cat_info(p.get("category") or "shoes", 0)["label"])}</a> / <span>{escape(p.get("collection") or "Find")}</span></div>
         <div class="item-grid" id="item-root">
           <div class="item-gallery">
             <div class="item-shot"><img id="item-main" src="{prefix}{p['image']}" alt="{escape(title)}" /></div>
@@ -277,6 +416,173 @@ def write_items(products: list[dict]) -> None:
     print(f"item pages: {n}")
 
 
+def load_local_products() -> list[dict]:
+    raw = (ROOT / "js" / "products.js").read_text(encoding="utf-8")
+    start = raw.index("SK.catalog = ") + len("SK.catalog = ")
+    catalog, _ = json.JSONDecoder().raw_decode(raw[start:])
+    return catalog["products"]
+
+
+def category_page(slug: str, items: list[dict], all_slugs: list[str] | None = None) -> str:
+    n = len(items)
+    info = cat_info(slug, n)
+    url = f"{ORIGIN}/{slug}/"
+    prefix = "../"
+    cards = "".join(card_html(p, prefix) for p in items)
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": info["title"],
+        "url": url,
+        "description": info["desc"],
+        "isPartOf": {"@id": f"{ORIGIN}/#website"},
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": n,
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": i,
+                    "url": f"{ORIGIN}/item/{p['slug']}/",
+                    "name": p["title"],
+                }
+                for i, p in enumerate(items[:40], 1)
+            ],
+        },
+    }
+    option_slugs = all_slugs or sorted(set(CAT_META) | {slug})
+    options = "".join(
+        f'<option value="{escape(s)}"{" selected" if s == slug else ""}>{escape(cat_info(s, 0)["label"])}</option>'
+        for s in option_slugs
+        if s not in RESERVED_SLUGS
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{escape(info["title"])}</title>
+  <meta name="description" content="{escape(info["desc"])}" />
+  <meta name="keywords" content="replicas, qualityreps, {escape(info["kw"])}" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="{url}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="kakobuy spreadsheet" />
+  <meta property="og:title" content="{escape(info["title"])}" />
+  <meta property="og:description" content="{escape(info["desc"])}" />
+  <meta property="og:url" content="{url}" />
+  <meta property="og:image" content="{ORIGIN}/img/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False)}</script>
+  <link rel="icon" href="{prefix}img/favicon.svg?v=3" type="image/svg+xml" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="manifest" href="/manifest.json?v=pwa12" />
+  <meta name="theme-color" content="#FB2840" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="KakoBuy Spreadsheet" />
+  <meta name="application-name" content="KakoBuy Spreadsheet" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" sizes="180x180" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{prefix}css/style.css" />
+</head>
+<body data-page="category" data-cat="{escape(slug)}">
+  <div class="promo-bar" id="promo"></div>
+  <header class="site-header" id="site-header"></header>
+  <div class="overlay" id="overlay"></div>
+  <aside class="mobile-nav" id="mobile-nav"></aside>
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="crumbs"><a href="{prefix}index.html">Home</a> / <a href="{prefix}spreadsheet.html">Spreadsheet</a> / <span>{escape(info["label"])}</span></div>
+        <h1>{escape(info["h1"])}</h1>
+        <p class="lede">{escape(info["desc"])} Updated {date.fromisoformat(TODAY).strftime("%-d %b %Y")}.</p>
+      </div>
+    </section>
+    <section class="section tight">
+      <div class="wrap">
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="catalog-search" placeholder="Search {escape(info["label"].lower())}…" />
+          </div>
+          <select id="catalog-cat"><option value="">All categories</option>{options}</select>
+          <select id="catalog-sort">
+            <option value="featured">Latest</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+          </select>
+        </div>
+        <p id="result-count" class="lede" style="margin-bottom:16px">Showing {n} finds</p>
+        <div class="product-grid" id="catalog-grid">{cards}</div>
+        <div class="cta-row">
+          <a class="btn btn-solid" href="https://www.kakobuy.com/register?affcode=9v88f" target="_blank" rel="noopener">Sign up for KakoBuy coupons</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+  <script src="{prefix}js/products.js"></script>
+  <script src="{prefix}js/site.js"></script>
+  <script src="{prefix}js/app.js"></script>
+</body>
+</html>
+"""
+
+
+def write_categories(products: list[dict]) -> list[str]:
+    by_cat = defaultdict(list)
+    for p in products:
+        slug = p.get("category") or "other"
+        if slug in RESERVED_SLUGS:
+            continue
+        by_cat[slug].append(p)
+    slugs = sorted(by_cat.keys())
+    for slug, items in sorted(by_cat.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        folder = ROOT / slug
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(category_page(slug, items, slugs), encoding="utf-8")
+        print(f"  /{slug}/ {len(items)} items")
+    print(f"category pages: {len(slugs)}")
+    return slugs
+
+
+def patch_item_crumbs(products: list[dict]) -> None:
+    by_id = {str(p.get("id")): p for p in products}
+    n = 0
+    item_root = ROOT / "item"
+    if not item_root.exists():
+        return
+    for path in item_root.glob("*/index.html"):
+        html = path.read_text(encoding="utf-8")
+        m = re.search(r'data-item-id="([^"]+)"', html)
+        if not m:
+            continue
+        p = by_id.get(m.group(1))
+        if not p:
+            continue
+        slug = p.get("category") or "shoes"
+        label = cat_info(slug, 0)["label"]
+        old = (
+            '<a href="../../index.html">Home</a> / '
+            '<a href="../../spreadsheet.html">Spreadsheet</a> / '
+        )
+        new = (
+            '<a href="../../index.html">Home</a> / '
+            '<a href="../../spreadsheet.html">Spreadsheet</a> / '
+            f'<a href="../../{slug}/">{escape(label)}</a> / '
+        )
+        if old in html and f'href="../../{slug}/"' not in html:
+            path.write_text(html.replace(old, new, 1), encoding="utf-8")
+            n += 1
+    print(f"item crumbs patched: {n}")
+
+
 def write_sitemap(products: list[dict]) -> None:
     pages = [
         "/",
@@ -291,10 +597,32 @@ def write_sitemap(products: list[dict]) -> None:
         "/articles/kakobuy-vs-cnfans.html",
         "/articles/shipping-customs.html",
     ]
+    alts = [
+        '    <xhtml:link rel="alternate" hreflang="en" href="https://kakobuyspreadsheet.me/"/>',
+        '    <xhtml:link rel="alternate" hreflang="pl" href="https://kakobuyspreadsheet.me/pl.html"/>',
+        '    <xhtml:link rel="alternate" hreflang="de" href="https://kakobuyspreadsheet.me/de.html"/>',
+        '    <xhtml:link rel="alternate" hreflang="x-default" href="https://kakobuyspreadsheet.me/"/>',
+    ]
+    locale_paths = {"/", "/pl.html", "/de.html"}
+    cats = sorted({p.get("category") or "other" for p in products} - RESERVED_SLUGS)
     urls = []
     for path in pages:
+        if path in locale_paths:
+            urls.append(
+                "  <url>\n"
+                f"    <loc>{ORIGIN}{path}</loc>\n"
+                f"    <lastmod>{TODAY}</lastmod>\n"
+                "    <changefreq>weekly</changefreq>\n"
+                + "\n".join(alts)
+                + "\n  </url>"
+            )
+        else:
+            urls.append(
+                f"  <url><loc>{ORIGIN}{path}</loc><lastmod>{TODAY}</lastmod><changefreq>weekly</changefreq></url>"
+            )
+    for slug in cats:
         urls.append(
-            f"  <url><loc>{ORIGIN}{path}</loc><lastmod>{TODAY}</lastmod><changefreq>weekly</changefreq></url>"
+            f"  <url><loc>{ORIGIN}/{slug}/</loc><lastmod>{TODAY}</lastmod><changefreq>weekly</changefreq></url>"
         )
     for p in products:
         urls.append(
@@ -302,7 +630,7 @@ def write_sitemap(products: list[dict]) -> None:
         )
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
         + "\n".join(urls)
         + "\n</urlset>\n"
     )
@@ -466,6 +794,8 @@ def main() -> None:
     copy_images(hunt)
     products = write_products(hunt)
     write_items(products)
+    write_categories(products)
+    patch_item_crumbs(products)
     write_sitemap(products)
     write_robots()
     write_og()
@@ -474,4 +804,12 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "cats":
+        products = load_local_products()
+        write_categories(products)
+        patch_item_crumbs(products)
+        write_sitemap(products)
+        print("done cats")
+    else:
+        main()

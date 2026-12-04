@@ -1,5 +1,7 @@
 .DS_Store
 item/
+pl/item/
+de/item/
 img/products/
 js/products.js
 scripts/__pycache__/

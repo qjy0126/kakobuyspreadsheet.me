@@ -1,7 +1,9 @@
 .git
 .git/**
 **/.DS_Store
-item/
-img/products/
-js/products.js
+.wrangler/
+.wrangler/**
+wrangler.toml
+.gitignore
+.assetsignore
 scripts/
