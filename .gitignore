@@ -6,3 +6,6 @@ img/products/
 js/products.js
 scripts/__pycache__/
 *.pyc
+
+.wrangler/
+.wrangler/**
